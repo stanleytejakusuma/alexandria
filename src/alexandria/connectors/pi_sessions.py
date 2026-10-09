@@ -129,14 +129,24 @@ def strip_telemetry(events: list[dict]) -> list[dict]:
     return [e for e in events if e.get("type") in CONVERSATION]
 
 
+# A lone UTF-16 surrogate (a truncated astral char, JSON-escaped as "\ud835")
+# decodes into a Python str but cannot be UTF-8 encoded. One such message
+# crashed `burst_id` and aborted four weekly loops. Replace it at the parse
+# site so the hash, the distiller prompt and Doc.write all see clean text.
+# Valid pairs are already joined by json.loads, so real glyphs never match.
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
 def _text_of(event: dict) -> str:
     content = (event.get("message") or {}).get("content", "")
     if isinstance(content, str):
-        return content.strip()
-    if isinstance(content, list):
-        return " ".join(c.get("text", "") for c in content
-                        if isinstance(c, dict) and c.get("type") == "text").strip()
-    return ""
+        text = content
+    elif isinstance(content, list):
+        text = " ".join(c.get("text", "") for c in content
+                        if isinstance(c, dict) and c.get("type") == "text")
+    else:
+        return ""
+    return _LONE_SURROGATE.sub("\ufffd", text).strip()
 
 
 def _ts(event: dict) -> datetime | None:

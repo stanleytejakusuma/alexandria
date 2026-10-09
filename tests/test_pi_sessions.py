@@ -318,3 +318,36 @@ def test_one_dense_turn_still_passes_on_the_higher_bar():
     b = segment_bursts(strip_telemetry([msg("user", "A detailed design question. " * 30)]),
                        gap_hours=4)[0]
     assert substance(b, min_user_turns=2, min_user_chars=180).keep
+
+
+# ---------------------------------------------------------------- encoding
+
+
+def test_a_lone_surrogate_does_not_crash_discovery(tmp_path):
+    """Four Sunday loops died here: a session held a truncated astral character,
+    JSON-escaped as a lone '\\ud835', and `burst_id` could not UTF-8 encode it.
+    The whole sync aborted, so nothing was ingested for a month."""
+    session_file(tmp_path, "2026-09-12T10-00-00-000Z_sur.jsonl", [
+        ev("session", id="sur"),
+        msg("user", "Why does the bold maths glyph \ud835 break the hash? " * 4),
+        msg("assistant", "A lone surrogate is not encodable as UTF-8."),
+        msg("user", "Then sanitise it where the text is parsed, not at each use. " * 4),
+    ])
+    c = PiSessionsConnector(sessions_dir=tmp_path, state_dir=tmp_path / "state")
+    items = c.discover()
+    assert len(items) == 1
+    items[0].content.encode("utf-8")  # downstream writes must not hit it either
+    assert "\ufffd" in items[0].content
+
+
+def test_a_valid_astral_character_is_preserved(tmp_path):
+    """Only LONE surrogates are replaced; a real emoji/maths glyph survives."""
+    session_file(tmp_path, "2026-09-12T10-00-00-000Z_ok.jsonl", [
+        ev("session", id="ok"),
+        msg("user", "Keep the bold glyph \U0001d400 intact through ingestion please. " * 4),
+        msg("assistant", "Done."),
+        msg("user", "And confirm the hash is still content-derived and stable. " * 4),
+    ])
+    c = PiSessionsConnector(sessions_dir=tmp_path, state_dir=tmp_path / "state")
+    items = c.discover()
+    assert "\U0001d400" in items[0].content
