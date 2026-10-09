@@ -35,3 +35,6 @@ build/
 
 # Local agent handoff notes -- operational state, never part of the engine repo
 .claude/
+
+# Local backlog: stays local (Stanley 2026-10-09), never published
+docs/BACKLOG.md
