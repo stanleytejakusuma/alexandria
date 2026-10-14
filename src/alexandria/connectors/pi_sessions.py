@@ -244,6 +244,10 @@ class PiSessionsConnector:
                  max_burst_chars: int = 48_000):
         self.sessions_dir = Path(sessions_dir).expanduser()
         self.state = StateStore(Path(state_dir).expanduser() / f"{self.name}.json")
+        # Operator exclusion list: one session id (or session-file stem) per line,
+        # `#` comments allowed. A listed session is never ingested, even if its
+        # bursts drop out of the seen-state (e.g. a transcript that holds a secret).
+        self.exclude_path = Path(state_dir).expanduser() / f"{self.name}-exclude.txt"
         self.llm = llm or LLMClient()
         self.min_user_turns = min_user_turns
         self.min_user_chars = min_user_chars
@@ -258,8 +262,13 @@ class PiSessionsConnector:
         seen: dict = self.state.get("bursts", {})
         self._skips = []
         items: list[RawItem] = []
+        excluded = self._excluded()
 
         for path in sorted(self.sessions_dir.rglob("*.jsonl")):
+            if any(token in path.stem for token in excluded):
+                self._skips.append({"burst_id": "", "session": str(path),
+                                    "reason": "excluded by operator", "metrics": {}})
+                continue
             try:
                 raw = path.read_text(encoding="utf-8", errors="strict")
             except (OSError, UnicodeDecodeError):
@@ -273,6 +282,10 @@ class PiSessionsConnector:
                 if d.get("type") == "session":
                     session_id = d.get("id", "")
                 events.append(d)
+            if session_id and session_id in excluded:
+                self._skips.append({"burst_id": "", "session": str(path),
+                                    "reason": "excluded by operator", "metrics": {}})
+                continue
 
             convo = strip_telemetry(events)
             for burst in segment_bursts(convo, self.gap_hours, session_id or path.stem,
@@ -301,6 +314,13 @@ class PiSessionsConnector:
                               "part": part + 1, "parts": len(windows)},
                     ))
         return items
+
+    def _excluded(self) -> set[str]:
+        try:
+            lines = self.exclude_path.read_text(encoding="utf-8").splitlines()
+        except FileNotFoundError:
+            return set()
+        return {ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")}
 
     def skip_log(self) -> list[dict]:
         return list(self._skips)

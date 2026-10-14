@@ -351,3 +351,33 @@ def test_a_valid_astral_character_is_preserved(tmp_path):
     c = PiSessionsConnector(sessions_dir=tmp_path, state_dir=tmp_path / "state")
     items = c.discover()
     assert "\U0001d400" in items[0].content
+
+
+def _two_sessions(tmp_path):
+    for sid in ("keep-me", "drop-me"):
+        session_file(tmp_path, f"2026-07-29T11-20-18-683Z_{sid}.jsonl", [
+            ev("session", id=sid),
+            msg("user", "How should the sweep handle a page that fails lint repeatedly? " * 4),
+            msg("assistant", "Quarantine it and continue."),
+            msg("user", "And what about the index file being written by parallel branches? " * 4),
+        ])
+
+
+def test_an_excluded_session_is_never_discovered(tmp_path):
+    """An operator-excluded session (e.g. one whose transcript holds a credential)
+    must not be re-ingested even when its bursts are not in the seen-state."""
+    _two_sessions(tmp_path)
+    state = tmp_path / "state"
+    state.mkdir()
+    (state / "pi-sessions-exclude.txt").write_text(
+        "# sessions that must never be ingested\ndrop-me\n")
+    c = PiSessionsConnector(sessions_dir=tmp_path, state_dir=state)
+    items = c.discover()
+    assert [i.meta["session_id"] for i in items] == ["keep-me"]
+    assert any(s["reason"] == "excluded by operator" for s in c.skip_log())
+
+
+def test_no_exclude_file_discovers_everything(tmp_path):
+    _two_sessions(tmp_path)
+    c = PiSessionsConnector(sessions_dir=tmp_path, state_dir=tmp_path / "state")
+    assert sorted(i.meta["session_id"] for i in c.discover()) == ["drop-me", "keep-me"]
