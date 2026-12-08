@@ -41,10 +41,10 @@ jobs:
       # bin/ is on PATH for the pytest step below) and then proves it is
       # actually callable before the suite runs.
       - name: Install git-filter-repo (mandatory for real erasure tests)
-        run: uv run --no-sync python -m pip install git-filter-repo
+        run: uv pip install --python .venv/bin/python git-filter-repo
 
       - name: Prove git-filter-repo is on PATH (no silent skips)
-        run: git filter-repo --version
+        run: uv run --no-sync git filter-repo --version
 
       - name: Offline test suite
         # HF_HUB_OFFLINE=1 makes this job genuinely offline (Red review,
