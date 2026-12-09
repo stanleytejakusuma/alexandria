@@ -7,6 +7,6 @@ history: they show how the engine's design was reached, what was measured, and
 which paths were tried and rejected.
 
 They are **not** current documentation. For what the engine does today, start
-with [`README.md`](../../../README.md), [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md),
-and [`docs/QUICKSTART.md`](../QUICKSTART.md). Where a file here conflicts with
+with [`README.md`](../../../README.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md),
+and [`docs/QUICKSTART.md`](../../QUICKSTART.md). Where a file here conflicts with
 the code, the code wins.
