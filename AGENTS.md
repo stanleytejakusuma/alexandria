@@ -168,9 +168,14 @@ scanner.**
 - **Never run a corpus index build on the second host** (per STATE-OF-PLAY:
   it carries live capital services and a 45k-chunk CPU embed took that host
   down on 2026-08-11).
-- **There is no deletion path.** Anything written to the corpus via this
-  engine is permanent — treat any `remember`/`promote`/`sync` against a real
-  corpus as one-way.
+- **Erasure exists, but it is scoped and audited — not a general delete.**
+  The erasure core (`src/alexandria/erasure.py`, `erasure_surfaces.py`,
+  `alexandria erase`) removes a document's raw text from the corpus's live
+  state and tombstones it per the ratified erasure scope; it is deliberately
+  narrow (issue #46 corrected the old "no deletion path" wording). There is
+  still no general per-note delete for derived or superseded content, so
+  treat any `remember`/`promote`/`sync` against a real corpus as one-way
+  unless erasure explicitly covers it.
 - **Trust outcomes, not exit codes.** Confirmed pattern from this session's
   own bug list: the weekly loop's own log directory was never `mkdir -p`'d, so
   every `>>` redirect aborted the sync silently while `git commit --allow-empty`

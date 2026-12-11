@@ -1,6 +1,6 @@
 # Alexandria
 
-**A self-improving memory/RAG engine that synthesizes instead of transcribes — every claim carries a citation back to its source, and the engine learns from usage: your queries, corrections, and distilled sessions drive weekly memory generation and on-demand knowledge re-synthesis (docs/pi-self-learning-loop.md).**
+**A self-improving memory/RAG engine that synthesizes instead of transcribes — every claim carries a citation back to its source, and the engine learns from usage: your queries, corrections, and distilled sessions drive weekly memory generation and on-demand knowledge re-synthesis.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
@@ -108,75 +108,33 @@ Everything is markdown with YAML frontmatter — readable in Obsidian, greppable
 
 ## Status & roadmap
 
-**Pre-alpha — phase 2, building in public.** The design is complete and adversarially reviewed; the phase-0 corpus scaffold and phase-1 retrieval stack are built and gate-passing; phase-2's synthesis core is built and under measurement. Stars and issues welcome; production use is not yet advisable.
+**Pre-alpha — building in public.** Stars and issues welcome; production use is not yet advisable. Two lines of work are live:
 
-| Phase | Deliverable | Gate (evidence, not vibes) |
-|---|---|---|
-| **0** | Corpus scaffold · schema validator · migration · session connector | Counts reconcile exactly · schema lint clean · 50-note body-identical spot check |
-| **1** | Chunker · embeddings · LanceDB · hybrid + rerank · search API | **Golden query set passes** · full rebuild [measured 33.1 min](SECURITY.md#recovery-time-objective-rto) (target < 30 min, close but not yet under) · p50 < 500 ms |
-| **2** | Synthesis sweep · adjudication · full lint · document ingest | Faithfulness ≥ 95% · **entailment audit ≥ 95%, zero contradicted** · **golden fact recall ≥ 90% (dual-grader)** · 2 weeks of clean reviewed diffs |
-| **3** | Harness extensions (Pi, others) | **Blinded side-by-side** vs the incumbent memory tool — must win recall@5 before anything switches |
-| **4** | Answer endpoint · static wiki site · demo corpus · docs | **Fresh-clone test:** end-to-end on demo data, zero private content in history |
+### v1 (`main`, Python) — working local knowledge engine
 
-Every gate is a measurement, not an opinion. Phases don't advance because they feel done.
+The Python engine is built and gate-tested: hybrid BM25 + dense retrieval with cross-encoder reranking, write-time synthesis with per-claim citations and lint-enforced provenance, a demo corpus you can run end-to-end on a fresh clone, and an erasure core for removing a document's raw text from the corpus. See [`docs/QUICKSTART.md`](docs/QUICKSTART.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-**Phase-2 status (2026-08-07):** the single-page synthesis core, the
-dual-grader fact-recall evaluator, and the full-sweep orchestrator are all
-merged, with clustering (dedup + topic) and an immutable run manifest in
-place. **Phase-2 gate (2026-08-08): a documented waiver stands; the v4
-measurement converged and the loop is declared stopped.** v3 is the
-certified evidence (frozen full set **34/40 = 85%**, stable-topic stratum
-**34/35 = 97.1%**, Red ratified — `docs/pi-red-verdict-2026-08-07.md`).
-v4 (round-4 fixes: clause-targeted repair + temporal-layering directive)
-measured **28/40 = 70% FINAL_FAIL**: it closed the flagged classes where it
-touched them (temporal-layering cluster 0.80 → 1.00; the 7-fact cluster a
-clean 7/7 consensus) but could not emit two historically hard clusters
-(single-claim entailment each) and the writer omitted two gathered facts.
-Per the convergence stop-rule and Stanley's "no retry-until-success", no
-v5: the compound/reversal class is declared a documented product-scope
-limitation (`docs/pi-loop-termination.md` Backlog), the gate stays
-as-waived, and the failure evidence is preserved in the private corpus.
-**Phase-3 status (2026-08-08): one valid verdict, FAIL — Alexandria
-stays read-only; contest is now quarterly telemetry.** Cycle-2 run 1 (the
-first VALID verdict: disagreement 0.30 ≤ 0.40 cap, 12 queries adjudicated
-by gpt-5.6-sol) measured recall@5 **0.521 vs 0.479** — statistical dead
-heat (CIs overlap), floor unmet again (**0.52 < 0.60**; floor has never
-cleared across all three runs: 0.51/0.53/0.52). Per stratum: stable 0.44
-(n=27, the incumbent's surface advantage), reversal 0.54 (n=7, up from
-0.38), operational 0.25 (n=4, up from 0.00) — the v4 wiki + ops docs
-moved the bottom strata but the n's are noise-adjacent. Cycle-1 runs were
-INVALID (disagreement 0.50 / 0.25 > 0.20 cap, discarded per SPEC §3). Per
-the signed loop-termination contract no further runs this cycle; the
-contest becomes standing quarterly telemetry under frozen mechanics
-(docs/pi-contest-cycle2-amendment.md), and Alexandria's improvement loop
-is now usage-driven (docs/pi-self-learning-loop.md). Alexandria stays
-opt-in/read-only, the Pi extension remains read-only, and the contest becomes
-standing quarterly telemetry under the same frozen mechanics (cycle-2 run 1
-verdict FAIL is the telemetry baseline, private corpus
-`cycle2-run1-DISPOSITION.md`). **Activation
-decision 2026-08-08 (principal, recorded in
-`docs/pi-activation-decision-2026-08-08.md`): the Pi extension is LIVE in
-read-only mode** (`alexandria-search` + `alexandria-answer`, installed at
-`~/.pi/agent/extensions/alexandria.ts` as a private copy with machine-local
-config) while certification continues via the telemetry loop; any
-write-capable surface (ingestion connectors, sync, distil) stays gated on a
-valid PASS with no override without a new recorded decision. Full records
-in the private corpus. Per-cluster phase-2 details:
-[`docs/calibration/synthesis-fact-recall-v3-gate-summary.md`](docs/calibration/synthesis-fact-recall-v3-gate-summary.md)
-and
-[`docs/calibration/synthesis-fact-recall-v3-summary.md`](docs/calibration/synthesis-fact-recall-v3-summary.md)
-(anonymized); full reports with evidence and adjudication reasons live in
-the private corpus.
-[`docs/calibration/synthesis-fact-recall-v3-gate-summary.md`](docs/calibration/synthesis-fact-recall-v3-gate-summary.md)
-and
-[`docs/calibration/synthesis-fact-recall-v3-summary.md`](docs/calibration/synthesis-fact-recall-v3-summary.md)
-(anonymized); full reports with evidence and adjudication reasons live in
-the private corpus.
+### v2 (Rust rewrite, in progress)
 
-The phase 3 → 4 boundary also carries a standing checkpoint: whether
-Alexandria adopts graph-structured retrieval, formally re-examined against
-named re-entry triggers rather than left ambient — see
+A ground-up rewrite aimed at a different install story:
+
+- **Standalone single binary** — zero Python, zero Docker, zero API keys to get running.
+- **Simple Vaults** — a vault is a plain directory; no server, no database to administer.
+- **Deterministic invalidation & atomic undo** — supersession and rollback as first-class, testable operations.
+- **Cryptographic erasure** — key-based deletion that survives the storage layer.
+- **5 typed recall states** — retrieval results carry an explicit epistemic state instead of a bare similarity score.
+- **Modular harness adapters** — Pi, Claude Code / Codex, and stdio MCP, behind one interface.
+
+Every gate in this project is a measurement, not an opinion. Phases don't advance because they feel done.
+
+A standing design checkpoint — whether Alexandria adopts graph-structured
+retrieval — is formally re-examined against named re-entry triggers rather
+than left ambient: see
 [`docs/DECISIONS-graph-vs-vector.md`](docs/DECISIONS-graph-vs-vector.md).
+
+Development history — sprint records, evaluation reports, and decision docs
+from the v1 build — is archived under
+[`docs/archive/v1/`](docs/archive/v1/README.md).
 
 ---
 
