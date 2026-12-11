@@ -9,7 +9,9 @@ import { Type } from "typebox";
  * the generic public source; the live install is a private copy at
  * ~/.pi/agent/extensions/alexandria.ts with machine-local paths, a
  * quoted-tilde fix (HOME expansion), a keychain lookup for the gateway key,
- * and the measurement-proven answer config (sonnet-5 + gpt-5.6-terra).
+ * and the measurement-proven answer config (the cross-family coverage grader
+ * override --grader-b-model openrouter/openai/gpt-5.6-terra; the writer and
+ * grader A stay on the non-gated engine defaults).
  *
  * Config via environment:
  *   ALEXANDRIA_CORPUS      corpus path (default ~/alexandria-corpus)

@@ -61,14 +61,28 @@ export ALEXANDRIA_LLM_KEY="your-gateway-key"
   "What is the Proxima deal state and what happens next?" \
   --base-url http://127.0.0.1:20128/v1 \
   --llm-model deepseek-v4-pro \
-  --grader-a-model openrouter/anthropic/claude-sonnet-5 \
-  --grader-b-model deepseek-v4-pro \
+  --grader-a-model deepseek-v4-flash \
+  --grader-b-model openrouter/openai/gpt-5.6-terra \
   --save-dir /tmp/my-wiki
 ```
 
-The pipeline's native checks require three independent LLM clients; the
-defaults above are the cost-cautious configuration. `answer` never writes
-into your private corpus unless you pass `--save-dir`.
+The pipeline's native checks require three independent LLM clients. The flags
+above match the `answer` argparse defaults except `--grader-b-model`, which
+names a second model family so the coverage pair cannot agree by being the
+same model twice -- that cross-family disagreement is what makes the
+anti-Goodhart pair worth its cost. `answer` never writes into your private
+corpus unless you pass `--save-dir`.
+
+Two constraints when you pick these models:
+
+- Grader A also serves as the entailment auditor, which grades at
+  temperature 0. `LLMClient` refuses the Codex fast-tier ids
+  (`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`) at that
+  temperature, so keep grader A on a model that accepts 0; grader B only
+  ever runs at 0.1 and carries no such restriction.
+- Stay on providers you are not subscription-limited on. An unavailable model
+  id returns HTTP 400, which `LLMClient.RETRY_STATUS` deliberately does not
+  retry, so a gated provider fails every answer silently.
 
 ## Calibration and honest gates
 
